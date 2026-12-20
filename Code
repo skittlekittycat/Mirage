@@ -1,0 +1,253 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mirage | 3D Background Studio</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--accent:#9277ff}
+body{
+ background:#080811;color:white;
+ font-family:Inter,Arial,sans-serif;
+ min-height:100vh;overflow-x:hidden;
+}
+header{
+ height:75px;padding:0 5%;
+ display:flex;align-items:center;justify-content:space-between;
+ border-bottom:1px solid #ffffff12;
+ background:#0b0b16;
+}
+.logo{font-size:23px;font-weight:800;letter-spacing:-1px}
+.logo span{color:var(--accent)}
+.header-label{color:#777;font-size:12px}
+main{max-width:1250px;margin:auto;padding:35px 24px}
+.intro{margin-bottom:25px}
+.intro h1{font-size:34px;letter-spacing:-1.5px}
+.intro p{color:#888;margin-top:8px;font-size:14px}
+.workspace{
+ display:grid;grid-template-columns:1fr 300px;gap:18px;
+}
+.preview{
+ height:510px;position:relative;overflow:hidden;
+ border:1px solid #ffffff20;border-radius:20px;
+ background:#101022;
+}
+canvas{width:100%;height:100%;display:block}
+.preview-label{
+ position:absolute;top:18px;left:18px;
+ font-size:11px;color:#ffffff90;
+ background:#0005;padding:9px 13px;
+ border-radius:8px;backdrop-filter:blur(10px);
+}
+.panel{
+ background:#11111d;border:1px solid #ffffff16;
+ border-radius:18px;padding:22px;
+}
+.panel h2{font-size:16px;margin-bottom:22px}
+.group{margin-bottom:25px}
+.group label{
+ display:flex;justify-content:space-between;
+ color:#aaa;font-size:12px;margin-bottom:12px;
+}
+input[type=color]{
+ width:100%;height:40px;border:0;
+ background:none;cursor:pointer;
+}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.presets{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.preset{
+ height:55px;border:1px solid #ffffff20;
+ border-radius:9px;cursor:pointer;
+ transition:.2s;
+}
+.preset:hover{transform:scale(1.05);border-color:white}
+button{
+ background:#222233;color:white;border:1px solid #ffffff20;
+ padding:11px 14px;border-radius:9px;cursor:pointer;
+ font-size:12px;transition:.2s;
+}
+button:hover{border-color:var(--accent);background:#29233e}
+.primary{background:var(--accent);border:0;color:white}
+.actions{display:flex;gap:10px;margin-top:18px}
+.actions button{flex:1}
+footer{
+ text-align:center;padding:35px;color:#555;font-size:12px;
+}
+@media(max-width:800px){
+ .workspace{grid-template-columns:1fr}
+ .preview{height:390px}
+}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">mirage<span>.</span></div>
+ <div class="header-label">3D BACKGROUND STUDIO · V1.0</div>
+</header>
+
+<main>
+ <div class="intro">
+  <h1>Create something unreal.</h1>
+  <p>Generate beautiful animated backgrounds with Mirage.</p>
+ </div>
+
+ <div class="workspace">
+  <div class="preview">
+   <canvas id="scene"></canvas>
+   <div class="preview-label">✦ LIVE PREVIEW</div>
+  </div>
+
+  <aside class="panel">
+   <h2>Customize scene</h2>
+
+   <div class="group">
+    <label>Primary colour</label>
+    <input type="color" id="color1" value="#7555ff">
+   </div>
+
+   <div class="group">
+    <label>Secondary colour</label>
+    <input type="color" id="color2" value="#00c6ff">
+   </div>
+
+   <div class="group">
+    <label>Glow intensity <span id="glowValue">65%</span></label>
+    <input type="range" id="glow" min="0" max="100" value="65">
+   </div>
+
+   <div class="group">
+    <label>Animation speed <span id="speedValue">50%</span></label>
+    <input type="range" id="speed" min="0" max="100" value="50">
+   </div>
+
+   <div class="group">
+    <label>Background presets</label>
+    <div class="presets">
+     <button class="preset" style="background:linear-gradient(135deg,#7555ff,#00c6ff)" onclick="preset('#7555ff','#00c6ff')"></button>
+     <button class="preset" style="background:linear-gradient(135deg,#ff477e,#ffb347)" onclick="preset('#ff477e','#ffb347')"></button>
+     <button class="preset" style="background:linear-gradient(135deg,#00d6a0,#0066ff)" onclick="preset('#00d6a0','#0066ff')"></button>
+     <button class="preset" style="background:linear-gradient(135deg,#222222,#999999)" onclick="preset('#222222','#999999')"></button>
+     <button class="preset" style="background:linear-gradient(135deg,#ff4d00,#ffcf00)" onclick="preset('#ff4d00','#ffcf00')"></button>
+     <button class="preset" style="background:linear-gradient(135deg,#a855f7,#ec4899)" onclick="preset('#a855f7','#ec4899')"></button>
+    </div>
+   </div>
+
+   <div class="actions">
+    <button onclick="randomize()">⟳ Randomize</button>
+    <button class="primary" onclick="download()">↓ Export</button>
+   </div>
+  </aside>
+ </div>
+</main>
+
+<footer>mirage. · create beyond imagination.</footer>
+
+<script>
+const canvas=document.getElementById('scene');
+const ctx=canvas.getContext('2d');
+const color1=document.getElementById('color1');
+const color2=document.getElementById('color2');
+const glow=document.getElementById('glow');
+const speed=document.getElementById('speed');
+
+let width=0,height=0,time=0;
+let mouse={x:0,y:0};
+let blobs=[
+ {x:.3,y:.35,r:.35,phase:0},
+ {x:.7,y:.6,r:.32,phase:2},
+ {x:.5,y:.5,r:.28,phase:4}
+];
+
+function resize(){
+ const rect=canvas.getBoundingClientRect();
+ const dpr=Math.min(devicePixelRatio||1,2);
+ width=rect.width;height=rect.height;
+ canvas.width=width*dpr;
+ canvas.height=height*dpr;
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+window.addEventListener('resize',resize);
+resize();
+
+canvas.addEventListener('mousemove',e=>{
+ const r=canvas.getBoundingClientRect();
+ mouse.x=(e.clientX-r.left)/r.width-.5;
+ mouse.y=(e.clientY-r.top)/r.height-.5;
+});
+
+function drawBlob(x,y,r,color,opacity){
+ const g=ctx.createRadialGradient(x,y,0,x,y,r);
+ g.addColorStop(0,color);
+ g.addColorStop(.4,color);
+ g.addColorStop(1,'transparent');
+ ctx.globalAlpha=opacity;
+ ctx.fillStyle=g;
+ ctx.fillRect(x-r,y-r,r*2,r*2);
+ ctx.globalAlpha=1;
+}
+
+function animate(){
+ requestAnimationFrame(animate);
+ time+=Number(speed.value)/1000;
+ ctx.clearRect(0,0,width,height);
+
+ ctx.fillStyle='#090914';
+ ctx.fillRect(0,0,width,height);
+
+ const c1=color1.value;
+ const c2=color2.value;
+ const intensity=glow.value/100;
+
+ ctx.save();
+ ctx.filter=`blur(${width*.07}px)`;
+
+ blobs.forEach((b,i)=>{
+  const wave=time*(i%2?-.8:1)+b.phase;
+  const x=width*(b.x+Math.sin(wave)*.09+mouse.x*.08);
+  const y=height*(b.y+Math.cos(wave*.8)*.1+mouse.y*.08);
+  const radius=width*b.r;
+  drawBlob(x,y,radius,i===1?c2:c1,intensity);
+ });
+ ctx.restore();
+
+ // subtle glass-like highlights
+ const shine=ctx.createLinearGradient(0,0,width,height);
+ shine.addColorStop(0,'#ffffff09');
+ shine.addColorStop(.5,'transparent');
+ shine.addColorStop(1,'#ffffff05');
+ ctx.fillStyle=shine;
+ ctx.fillRect(0,0,width,height);
+}
+animate();
+
+function preset(a,b){
+ color1.value=a;color2.value=b;
+}
+function randomColor(){
+ return '#'+Math.floor(Math.random()*16777215).toString(16).padStart(6,'0');
+}
+function randomize(){
+ color1.value=randomColor();
+ color2.value=randomColor();
+ blobs.forEach(b=>{
+  b.x=.2+Math.random()*.6;
+  b.y=.2+Math.random()*.6;
+ });
+}
+glow.addEventListener('input',()=>{
+ document.getElementById('glowValue').textContent=glow.value+'%';
+});
+speed.addEventListener('input',()=>{
+ document.getElementById('speedValue').textContent=speed.value+'%';
+});
+function download(){
+ const link=document.createElement('a');
+ link.download='mirage-background.png';
+ link.href=canvas.toDataURL('image/png');
+ link.click();
+}
+</script>
+</body>
+</html>
